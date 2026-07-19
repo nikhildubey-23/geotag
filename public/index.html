@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoTag - Admin</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .tab-nav { display: flex; gap: 5px; margin-bottom: 15px; }
+        .tab-nav button { flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: #0f3460; color: #8899aa; font-size: 12px; }
+        .tab-nav button.active { background: #e94560; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="navbar">
+            <h2>📍 GeoTag Admin</h2>
+            <div class="nav-links">
+                <span id="adminName" style="color:#8899aa;font-size:13px;"></span>
+                <button onclick="window.location.href='marketing.html'">Marketing View</button>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+            <div class="sidebar">
+                <div class="tab-nav">
+                    <button class="active" data-tab="persons">📍 Persons</button>
+                    <button data-tab="geofences">🚧 Areas</button>
+                    <button data-tab="reports">📊 Reports</button>
+                </div>
+                
+                <div id="tab-persons" class="tab-content active">
+                    <h3>Marketing Team</h3>
+                    <div id="personList" class="person-list"></div>
+                    <div id="personDetails" style="margin-top:15px;"></div>
+                    <div id="stopsList" style="margin-top:15px;"></div>
+                </div>
+                
+                <div id="tab-geofences" class="tab-content">
+                    <h3>Geofences</h3>
+                    <div class="form-card">
+                        <h4>Create Geofence</h4>
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="gfName" placeholder="e.g. City Center">
+                        </div>
+                        <div class="form-group">
+                            <label>Center Latitude</label>
+                            <input type="number" step="any" id="gfLat" placeholder="28.6139">
+                        </div>
+                        <div class="form-group">
+                            <label>Center Longitude</label>
+                            <input type="number" step="any" id="gfLng" placeholder="77.2090">
+                        </div>
+                        <div class="form-group">
+                            <label>Radius (meters)</label>
+                            <input type="number" id="gfRadius" placeholder="1000">
+                        </div>
+                        <div class="form-group">
+                            <label>Assign To</label>
+                            <select id="gfAssign"></select>
+                        </div>
+                        <button onclick="createGeofence()" class="btn btn-primary">Create</button>
+                    </div>
+                    <div id="geofenceList"></div>
+                </div>
+                
+                <div id="tab-reports" class="tab-content">
+                    <h3>Trip Report</h3>
+                    <div class="form-card">
+                        <div class="form-group">
+                            <label>Person</label>
+                            <select id="reportPerson"></select>
+                        </div>
+                        <div class="form-group">
+                            <label>From Date</label>
+                            <input type="date" id="reportFrom">
+                        </div>
+                        <div class="form-group">
+                            <label>To Date</label>
+                            <input type="date" id="reportTo">
+                        </div>
+                        <div class="form-group">
+                            <label>Petrol Price (₹/liter)</label>
+                            <input type="number" id="petrolPrice" value="100">
+                        </div>
+                        <button onclick="calculateTrip()" class="btn btn-primary">Calculate</button>
+                    </div>
+                    <div id="tripResult"></div>
+                    <div id="tripHistory" style="margin-top:15px;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="js/admin.js"></script>
+</body>
+</html>

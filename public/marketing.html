@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoTag - Tracking</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+    <link rel="manifest" href="manifest.json">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        .stop-reason-select { width: 100%; padding: 10px; margin: 10px 0; background: #0f3460; border: 1px solid #2a2a4e; border-radius: 6px; color: #e0e0e0; font-size: 15px; }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <div class="navbar">
+            <h2>📍 GeoTag Tracker</h2>
+            <div class="nav-links">
+                <span id="userName" style="color:#8899aa;font-size:13px;"></span>
+                <span id="trackingStatus" style="color:#4caf50;font-size:12px;">● Live</span>
+                <button onclick="window.location.href='index.html'">Admin View</button>
+                <button onclick="logout()">Logout</button>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+            <div class="sidebar">
+                <div id="vehicleSection">
+                    <h3>🚗 Vehicle Registration</h3>
+                    <div class="form-card">
+                        <div class="form-group">
+                            <label>Vehicle Number</label>
+                            <input type="text" id="vNumber" placeholder="e.g. MH-01-AB-1234">
+                        </div>
+                        <div class="form-group">
+                            <label>Vehicle Model</label>
+                            <input type="text" id="vModel" placeholder="e.g. Maruti Swift">
+                        </div>
+                        <div class="form-group">
+                            <label>Mileage (kmpl)</label>
+                            <input type="number" step="0.1" id="vMileage" placeholder="e.g. 20">
+                        </div>
+                        <button onclick="saveVehicle()" class="btn btn-primary">Save Vehicle</button>
+                    </div>
+                </div>
+                
+                <div id="trackingInfo">
+                    <h3>📍 Current Location</h3>
+                    <div class="form-card">
+                        <p id="currentCoords">Waiting for GPS...</p>
+                        <p id="currentAccuracy"></p>
+                        <p id="currentSpeed"></p>
+                    </div>
+                </div>
+                
+                <div id="todayStops">
+                    <h3>⏱ Today's Stops</h3>
+                    <div id="stopsLog">
+                        <p style="color:#8899aa;font-size:13px;">No stops yet</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="stopPopup" class="stop-popup" style="display:none;">
+        <div class="stop-popup-content">
+            <h3>⏸ Why did you stop?</h3>
+            <p style="color:#8899aa;font-size:14px;margin-bottom:15px;">You've been at the same location for a while.</p>
+            <select id="stopReason" class="stop-reason-select">
+                <option value="Customer Visit">Customer Visit</option>
+                <option value="Lunch Break">Lunch Break</option>
+                <option value="Tea Break">Tea Break</option>
+                <option value="Traffic">Traffic</option>
+                <option value="Fuel Break">Fuel Break</option>
+                <option value="Rest">Rest</option>
+                <option value="Other">Other</option>
+            </select>
+            <div style="display:flex;gap:10px;">
+                <button onclick="confirmStop()" class="btn btn-primary" style="flex:1;">Confirm</button>
+                <button onclick="dismissStop()" class="btn btn-secondary" style="flex:1;">Skip</button>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/marketing.js"></script>
+</body>
+</html>

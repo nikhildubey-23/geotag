@@ -1,0 +1,52 @@
+from flask import Blueprint, request, jsonify
+from flask_jwt_extended import jwt_required, get_jwt_identity
+from datetime import datetime, timezone
+from backend.extensions import db
+from backend.models import Stop
+
+stops_bp = Blueprint('stops', __name__)
+
+@stops_bp.route('/start', methods=['POST'])
+@jwt_required()
+def start_stop():
+    user_id = get_jwt_identity()
+    data = request.get_json()
+    stop = Stop(
+        user_id=user_id,
+        lat=data['lat'],
+        lng=data['lng']
+    )
+    db.session.add(stop)
+    db.session.commit()
+    return jsonify({'id': stop.id, 'started_at': stop.started_at.isoformat()}), 201
+
+@stops_bp.route('/end/<stop_id>', methods=['PUT'])
+@jwt_required()
+def end_stop(stop_id):
+    stop = Stop.query.get_or_404(stop_id)
+    data = request.get_json()
+    stop.ended_at = datetime.now(timezone.utc)
+    stop.tag_reason = data.get('tag_reason', '')
+    db.session.commit()
+    return jsonify({'message': 'Stop updated'})
+
+@stops_bp.route('/list/<user_id>', methods=['GET'])
+@jwt_required()
+def get_stops(user_id):
+    date_str = request.args.get('date')
+    query = Stop.query.filter_by(user_id=user_id)
+    if date_str:
+        from datetime import date
+        d = date.fromisoformat(date_str)
+        query = query.filter(
+            Stop.started_at >= datetime(d.year, d.month, d.day, tzinfo=timezone.utc),
+            Stop.started_at < datetime(d.year, d.month, d.day + 1, tzinfo=timezone.utc)
+        )
+    stops = query.order_by(Stop.started_at.asc()).all()
+    return jsonify([{
+        'id': s.id, 'lat': s.lat, 'lng': s.lng,
+        'started_at': s.started_at.isoformat(),
+        'ended_at': s.ended_at.isoformat() if s.ended_at else None,
+        'tag_reason': s.tag_reason,
+        'duration_minutes': ((s.ended_at - s.started_at).total_seconds() / 60) if s.ended_at else None
+    } for s in stops])
