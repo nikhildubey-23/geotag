@@ -1,9 +1,11 @@
-from flask import Flask
+import os
+from flask import Flask, send_from_directory, request
 from backend.config import Config
 from backend.extensions import db, jwt, cors
 
 def create_app():
-    app = Flask(__name__)
+    static_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'public')
+    app = Flask(__name__, static_folder=static_dir, static_url_path='')
     app.config.from_object(Config)
 
     db.init_app(app)
@@ -23,6 +25,20 @@ def create_app():
     app.register_blueprint(geofences_bp, url_prefix='/api/geofences')
     app.register_blueprint(vehicles_bp, url_prefix='/api/vehicles')
     app.register_blueprint(trips_bp, url_prefix='/api/trips')
+
+    @app.route('/')
+    def index():
+        return send_from_directory(static_dir, 'login.html')
+
+    @app.errorhandler(404)
+    def not_found(e):
+        if request.path.startswith('/api/'):
+            return {'error': 'Not found'}, 404
+        path = request.path.lstrip('/')
+        full_path = os.path.join(static_dir, path)
+        if os.path.exists(full_path):
+            return send_from_directory(static_dir, path)
+        return send_from_directory(static_dir, 'login.html')
 
     with app.app_context():
         db.create_all()
