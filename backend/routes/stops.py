@@ -14,7 +14,10 @@ def start_stop():
     stop = Stop(
         user_id=user_id,
         lat=data['lat'],
-        lng=data['lng']
+        lng=data['lng'],
+        stop_type=data.get('stop_type', 'stop'),
+        photo_base64=data.get('photo_base64'),
+        photo_mime=data.get('photo_mime')
     )
     db.session.add(stop)
     db.session.commit()
@@ -34,7 +37,10 @@ def end_stop(stop_id):
 @jwt_required()
 def get_stops(user_id):
     date_str = request.args.get('date')
+    type_filter = request.args.get('type')
     query = Stop.query.filter_by(user_id=user_id)
+    if type_filter:
+        query = query.filter_by(stop_type=type_filter)
     if date_str:
         from datetime import date
         d = date.fromisoformat(date_str)
@@ -48,5 +54,8 @@ def get_stops(user_id):
         'started_at': s.started_at.isoformat(),
         'ended_at': s.ended_at.isoformat() if s.ended_at else None,
         'tag_reason': s.tag_reason,
+        'stop_type': s.stop_type,
+        'photo_base64': s.photo_base64,
+        'photo_mime': s.photo_mime,
         'duration_minutes': ((s.ended_at - s.started_at).total_seconds() / 60) if s.ended_at else None
     } for s in stops])

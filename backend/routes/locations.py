@@ -3,6 +3,7 @@ from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime, timezone
 from backend.extensions import db
 from backend.models import Location, Geofence, User
+from backend.telegram_bot import send_telegram_alert
 from math import radians, sin, cos, sqrt, atan2
 import json
 
@@ -41,6 +42,9 @@ def ping():
                 'name': gf.name,
                 'message': f"Crossed geofence '{gf.name}' ({dist:.0f}m from center)"
             })
+
+    if alerts:
+        send_telegram_alert(user_id, f"⚠️ <b>Geofence Alert</b>\n{', '.join(a['message'] for a in alerts)}")
 
     return jsonify({'status': 'ok', 'alerts': alerts})
 

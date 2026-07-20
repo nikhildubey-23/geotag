@@ -18,6 +18,9 @@ def create_app():
     from backend.routes.geofences import geofences_bp
     from backend.routes.vehicles import vehicles_bp
     from backend.routes.trips import trips_bp
+    from backend.routes.attendance import attendance_bp
+    from backend.routes.admin import admin_bp
+    from backend.routes.alerts import alerts_bp
 
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(locations_bp, url_prefix='/api/location')
@@ -25,6 +28,9 @@ def create_app():
     app.register_blueprint(geofences_bp, url_prefix='/api/geofences')
     app.register_blueprint(vehicles_bp, url_prefix='/api/vehicles')
     app.register_blueprint(trips_bp, url_prefix='/api/trips')
+    app.register_blueprint(attendance_bp, url_prefix='/api/attendance')
+    app.register_blueprint(admin_bp, url_prefix='/api/admin')
+    app.register_blueprint(alerts_bp, url_prefix='/api/alerts')
 
     @app.route('/')
     def index():

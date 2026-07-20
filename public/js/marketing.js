@@ -110,6 +110,35 @@ async function sendLocation(lat, lng, accuracy, speed) {
 
 function showStopPopup(lat, lng) {
     if (document.getElementById('stopPopup').style.display === 'block') return;
+    
+    const oldPhoto = document.getElementById('stopPhotoWrapper');
+    if (oldPhoto) oldPhoto.remove();
+    window.stopPhotoData = null;
+    window.stopPhotoMime = null;
+    
+    const cameraHTML = '<div id="stopPhotoWrapper" style="margin-bottom:15px;">' +
+        '<label style="display:block;margin-bottom:8px;color:#aabbcc;font-size:14px;">📸 Take Photo</label>' +
+        '<input type="file" id="stopPhoto" accept="image/*" capture="environment" style="width:100%;padding:8px;background:#0f3460;border:1px solid #2a2a4e;border-radius:6px;color:#e0e0e0;">' +
+        '<div id="photoPreview" style="margin-top:8px;display:none;"></div></div>';
+    
+    const select = document.getElementById('stopReason');
+    select.insertAdjacentHTML('beforebegin', cameraHTML);
+    
+    document.getElementById('stopPhoto').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const preview = document.getElementById('photoPreview');
+                preview.innerHTML = '<img src="' + ev.target.result + '" style="max-width:100%;max-height:150px;border-radius:8px;">';
+                preview.style.display = 'block';
+                window.stopPhotoData = ev.target.result.split(',')[1];
+                window.stopPhotoMime = file.type;
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+    
     document.getElementById('stopPopup').style.display = 'flex';
 }
 
@@ -118,18 +147,32 @@ async function confirmStop() {
     const lat = lastLat;
     const lng = lastLng;
     
+    const body = {lat, lng};
+    if (window.stopPhotoData) {
+        body.photo_base64 = window.stopPhotoData;
+        body.photo_mime = window.stopPhotoMime;
+    }
+    
     const data = await apiCall(`${API}/stops/start`, {
         method: 'POST',
-        body: JSON.stringify({lat, lng})
+        body: JSON.stringify(body)
     });
     currentStopId = data.id;
     document.getElementById('stopPopup').style.display = 'none';
+    const wrapper = document.getElementById('stopPhotoWrapper');
+    if (wrapper) wrapper.remove();
+    window.stopPhotoData = null;
+    window.stopPhotoMime = null;
     loadTodayStops();
 }
 
 function dismissStop() {
     document.getElementById('stopPopup').style.display = 'none';
     stillSince = null;
+    const wrapper = document.getElementById('stopPhotoWrapper');
+    if (wrapper) wrapper.remove();
+    window.stopPhotoData = null;
+    window.stopPhotoMime = null;
 }
 
 async function endStop(stopId) {
@@ -169,8 +212,10 @@ async function saveVehicle() {
         method: 'POST',
         body: JSON.stringify({number, model, mileage_kmpl: mileage})
     });
-    alert('Vehicle saved!');
-    loadVehicle();
+    document.getElementById('vNumber').value = '';
+    document.getElementById('vModel').value = '';
+    document.getElementById('vMileage').value = '';
+    loadVehicleList();
 }
 
 async function loadVehicle() {
@@ -180,6 +225,62 @@ async function loadVehicle() {
         document.getElementById('vModel').value = data.model || '';
         document.getElementById('vMileage').value = data.mileage_kmpl || '';
     }
+}
+
+async function loadVehicleList() {
+    const data = await apiCall(`${API}/vehicles/list`);
+    const container = document.getElementById('vehicleList');
+    if (!data || !data.length) {
+        container.innerHTML = '<p style="color:#8899aa;font-size:13px;">No vehicles registered</p>';
+        return;
+    }
+    container.innerHTML = data.map(v => `
+        <div class="person-card" style="padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div>
+                    <strong>${v.number}</strong> - ${v.model}
+                    <p style="font-size:12px;color:#8899aa;">${v.mileage_kmpl} kmpl</p>
+                </div>
+                <button onclick="deleteVehicle('${v.id}')" class="btn btn-danger" style="width:auto;padding:4px 10px;font-size:11px;">Delete</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+async function deleteVehicle(id) {
+    if (!confirm('Delete this vehicle?')) return;
+    await apiCall(`${API}/vehicles/${id}`, {method: 'DELETE'});
+    loadVehicleList();
+}
+
+async function checkIn() {
+    if (!lastLat || !lastLng) return alert('GPS not ready');
+    const data = await apiCall(`${API}/attendance/checkin`, {
+        method: 'POST',
+        body: JSON.stringify({lat: lastLat, lng: lastLng})
+    });
+    document.getElementById('attendanceStatus').innerHTML = `
+        <div class="form-card" style="padding:10px;text-align:center;">
+            <p style="color:${data.status === 'inside' ? '#4caf50' : '#ff9800'};font-size:14px;">
+                ✅ ${data.message}
+            </p>
+        </div>
+    `;
+}
+
+async function checkOut() {
+    if (!lastLat || !lastLng) return alert('GPS not ready');
+    const data = await apiCall(`${API}/attendance/checkout`, {
+        method: 'POST',
+        body: JSON.stringify({lat: lastLat, lng: lastLng})
+    });
+    document.getElementById('attendanceStatus').innerHTML = `
+        <div class="form-card" style="padding:10px;text-align:center;">
+            <p style="color:${data.status === 'inside' ? '#4caf50' : '#ff9800'};font-size:14px;">
+                👋 ${data.message}
+            </p>
+        </div>
+    `;
 }
 
 async function loadGeofences() {
@@ -220,7 +321,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     document.getElementById('userName').textContent = user.name || '';
     
-    loadVehicle();
+    loadVehicleList();
     loadTodayStops();
     
     if ('Notification' in window && Notification.permission === 'default') {

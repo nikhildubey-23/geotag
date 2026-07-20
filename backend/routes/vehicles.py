@@ -9,41 +9,40 @@ vehicles_bp = Blueprint('vehicles', __name__)
 @jwt_required()
 def register_vehicle():
     user_id = get_jwt_identity()
-    existing = Vehicle.query.filter_by(user_id=user_id).first()
-    if existing:
-        existing.number = request.json['number']
-        existing.model = request.json['model']
-        existing.mileage_kmpl = request.json['mileage_kmpl']
-    else:
-        vehicle = Vehicle(
-            user_id=user_id,
-            number=request.json['number'],
-            model=request.json['model'],
-            mileage_kmpl=request.json['mileage_kmpl']
-        )
-        db.session.add(vehicle)
+    data = request.get_json()
+    vehicle = Vehicle(
+        user_id=user_id,
+        number=data['number'],
+        model=data['model'],
+        mileage_kmpl=data['mileage_kmpl']
+    )
+    db.session.add(vehicle)
     db.session.commit()
-    return jsonify({'message': 'Vehicle saved'}), 201
+    return jsonify({'id': vehicle.id, 'message': 'Vehicle added'}), 201
 
-@vehicles_bp.route('/my', methods=['GET'])
+@vehicles_bp.route('/list', methods=['GET'])
 @jwt_required()
-def get_my_vehicle():
+def list_vehicles():
     user_id = get_jwt_identity()
-    vehicle = Vehicle.query.filter_by(user_id=user_id).first()
-    if not vehicle:
-        return jsonify(None)
-    return jsonify({
-        'id': vehicle.id, 'number': vehicle.number,
-        'model': vehicle.model, 'mileage_kmpl': vehicle.mileage_kmpl
-    })
+    vehicles = Vehicle.query.filter_by(user_id=user_id).all()
+    return jsonify([{
+        'id': v.id, 'number': v.number,
+        'model': v.model, 'mileage_kmpl': v.mileage_kmpl
+    } for v in vehicles])
 
 @vehicles_bp.route('/<user_id>', methods=['GET'])
 @jwt_required()
-def get_vehicle(user_id):
-    vehicle = Vehicle.query.filter_by(user_id=user_id).first()
-    if not vehicle:
-        return jsonify(None)
-    return jsonify({
-        'id': vehicle.id, 'number': vehicle.number,
-        'model': vehicle.model, 'mileage_kmpl': vehicle.mileage_kmpl
-    })
+def get_vehicles(user_id):
+    vehicles = Vehicle.query.filter_by(user_id=user_id).all()
+    return jsonify([{
+        'id': v.id, 'number': v.number,
+        'model': v.model, 'mileage_kmpl': v.mileage_kmpl
+    } for v in vehicles])
+
+@vehicles_bp.route('/<vehicle_id>', methods=['DELETE'])
+@jwt_required()
+def delete_vehicle(vehicle_id):
+    v = Vehicle.query.get_or_404(vehicle_id)
+    db.session.delete(v)
+    db.session.commit()
+    return jsonify({'message': 'Vehicle deleted'})

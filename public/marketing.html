@@ -27,8 +27,13 @@
                 <div id="map"></div>
             </div>
             <div class="sidebar">
+                <div style="display:flex;gap:10px;margin-bottom:15px;">
+                    <button onclick="checkIn()" class="btn btn-primary" style="flex:1;">📍 Check In</button>
+                    <button onclick="checkOut()" class="btn btn-secondary" style="flex:1;">🚶 Check Out</button>
+                </div>
+                <div id="attendanceStatus"></div>
                 <div id="vehicleSection">
-                    <h3>🚗 Vehicle Registration</h3>
+                    <h3>🚗 Vehicles</h3>
                     <div class="form-card">
                         <div class="form-group">
                             <label>Vehicle Number</label>
@@ -42,8 +47,9 @@
                             <label>Mileage (kmpl)</label>
                             <input type="number" step="0.1" id="vMileage" placeholder="e.g. 20">
                         </div>
-                        <button onclick="saveVehicle()" class="btn btn-primary">Save Vehicle</button>
+                        <button onclick="saveVehicle()" class="btn btn-primary">Add Vehicle</button>
                     </div>
+                    <div id="vehicleList"></div>
                 </div>
                 
                 <div id="trackingInfo">
