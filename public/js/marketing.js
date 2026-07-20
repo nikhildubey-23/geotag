@@ -9,7 +9,8 @@ const STOP_TIMEOUT = 5 * 60 * 1000;
 
 function getToken() {
     const token = localStorage.getItem('token');
-    if (!token) window.location.href = 'login.html';
+    const role = localStorage.getItem('role');
+    if (!token || role !== 'marketing') { localStorage.clear(); window.location.href = 'login.html'; }
     return token;
 }
 

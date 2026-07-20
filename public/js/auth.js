@@ -67,13 +67,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const name = document.getElementById('regName').value;
             const email = document.getElementById('regEmail').value;
             const password = document.getElementById('regPassword').value;
-            const role = document.getElementById('regRole').value;
             
             try {
                 const res = await fetch(`${API}/auth/register`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({name, email, password, role})
+                    body: JSON.stringify({name, email, password})
                 });
                 const data = await res.json();
                 if (!res.ok) {

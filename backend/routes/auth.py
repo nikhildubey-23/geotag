@@ -15,11 +15,11 @@ def register():
         name=data['name'],
         email=data['email'],
         password_hash=generate_password_hash(data['password']),
-        role=data.get('role', 'marketing')
+        role='marketing'
     )
     db.session.add(user)
     db.session.commit()
-    return jsonify({'message': 'User created'}), 201
+    return jsonify({'message': 'User created', 'role': 'marketing'}), 201
 
 @auth_bp.route('/login', methods=['POST'])
 def login():

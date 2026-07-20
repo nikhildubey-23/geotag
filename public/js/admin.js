@@ -5,7 +5,8 @@ let pollingInterval = null;
 
 function getToken() {
     const token = localStorage.getItem('token');
-    if (!token) window.location.href = 'login.html';
+    const role = localStorage.getItem('role');
+    if (!token || role !== 'admin') { localStorage.clear(); window.location.href = 'login.html'; }
     return token;
 }
 
