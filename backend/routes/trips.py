@@ -84,6 +84,48 @@ def trip_history():
         'petrol_price_per_liter': t.petrol_price_per_liter
     } for t in query])
 
+@trips_bp.route('/daily-summary', methods=['GET'])
+@jwt_required()
+def daily_summary():
+    user_id = get_jwt_identity()
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    today_end = datetime.now(timezone.utc)
+
+    stops = Stop.query.filter(
+        Stop.user_id == user_id,
+        Stop.started_at >= today_start,
+        Stop.started_at <= today_end
+    ).all()
+    leads_visited = len([s for s in stops if s.tag_reason == 'Customer Visit' and s.lead_name])
+    total_stops = len(stops)
+
+    locations = Location.query.filter(
+        Location.user_id == user_id,
+        Location.timestamp >= today_start
+    ).order_by(Location.timestamp.asc()).all()
+    total_km = 0
+    for i in range(1, len(locations)):
+        from math import radians, sin, cos, sqrt, atan2
+        lat1, lng1 = locations[i-1].lat, locations[i-1].lng
+        lat2, lng2 = locations[i].lat, locations[i].lng
+        R = 6371000
+        phi1, phi2 = radians(lat1), radians(lat2)
+        dphi = radians(lat2 - lat1)
+        dlambda = radians(lng2 - lng1)
+        a = sin(dphi/2)**2 + cos(phi1)*cos(phi2)*sin(dlambda/2)**2
+        total_km += R * 2 * atan2(sqrt(a), sqrt(1-a)) / 1000
+
+    vehicle = Vehicle.query.filter_by(user_id=user_id).first()
+    fuel_cost = round((total_km / vehicle.mileage_kmpl) * 100, 2) if vehicle and vehicle.mileage_kmpl > 0 else 0
+
+    return jsonify({
+        'total_stops': total_stops,
+        'leads_visited': leads_visited,
+        'total_km': round(total_km, 1),
+        'fuel_cost': fuel_cost,
+        'date': today_start.date().isoformat()
+    })
+
 @trips_bp.route('/marketing-list', methods=['GET'])
 @jwt_required()
 def marketing_list():

@@ -47,6 +47,7 @@ class Stop(db.Model):
     started_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     ended_at = db.Column(db.DateTime)
     tag_reason = db.Column(db.String(200))
+    lead_name = db.Column(db.String(200))
     photo_base64 = db.Column(db.Text)
     photo_mime = db.Column(db.String(50))
     stop_type = db.Column(db.String(20), default='stop')

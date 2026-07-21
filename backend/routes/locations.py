@@ -2,7 +2,7 @@ from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from datetime import datetime, timezone
 from backend.extensions import db
-from backend.models import Location, Geofence, User
+from backend.models import Location, Geofence, User, Attendance
 from backend.telegram_bot import send_telegram_alert
 from math import radians, sin, cos, sqrt, atan2
 import json
@@ -45,6 +45,21 @@ def ping():
 
     if alerts:
         send_telegram_alert(user_id, f"⚠️ <b>Geofence Alert</b>\n{', '.join(a['message'] for a in alerts)}")
+
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    for gf in geofences:
+        dist = haversine(data['lat'], data['lng'], gf.center_lat, gf.center_lng)
+        if dist <= gf.radius_meters:
+            existing = Attendance.query.filter(
+                Attendance.user_id == user_id,
+                Attendance.type == 'check-in',
+                Attendance.timestamp >= today_start
+            ).first()
+            if not existing:
+                att = Attendance(user_id=user_id, type='check-in', lat=data['lat'], lng=data['lng'],
+                                 geofence_id=gf.id, status='inside')
+                db.session.add(att)
+                db.session.commit()
 
     return jsonify({'status': 'ok', 'alerts': alerts})
 

@@ -15,11 +15,17 @@
 <body>
     <div class="dashboard">
         <div class="navbar">
-            <h2>📍 GeoTag Tracker</h2>
+            <h2 data-i18n="marketing_dashboard">📍 GeoTag Tracker</h2>
             <div class="nav-links">
-                <span id="userName" style="color:#8899aa;font-size:13px;"></span>
-                <span id="trackingStatus" style="color:#4caf50;font-size:12px;">● Live</span>
-                <button onclick="logout()">Logout</button>
+                <select id="langSwitcher" style="padding:4px 8px;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:11px;">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" onclick="toggleTheme()" style="padding:4px 8px;font-size:13px;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">🌓</button>
+                <button onclick="sosAlert()" style="padding:4px 10px;font-size:12px;background:#ff4444;border:none;border-radius:4px;color:white;cursor:pointer;" data-i18n="sos_send">🆘 SOS</button>
+                <span id="userName" style="color:var(--text-muted);font-size:13px;"></span>
+                <span id="trackingStatus" style="color:#4caf50;font-size:12px;">● <span data-i18n="online">Live</span></span>
+                <button onclick="logout()" data-i18n="logout">Logout</button>
             </div>
         </div>
         <div class="main-content">
@@ -33,7 +39,7 @@
                 </div>
                 <div id="attendanceStatus"></div>
                 <div id="vehicleSection">
-                    <h3>🚗 Vehicles</h3>
+                    <h3 data-i18n="vehicle">🚗 Vehicles</h3>
                     <div class="form-card">
                         <div class="form-group">
                             <label>Vehicle Number</label>
@@ -52,17 +58,19 @@
                     <div id="vehicleList"></div>
                 </div>
                 
+                <div id="dailySummary" style="margin-bottom:15px;"></div>
+
                 <div id="trackingInfo">
-                    <h3>📍 Current Location</h3>
+                    <h3 data-i18n="current_location">📍 Current Location</h3>
                     <div class="form-card">
-                        <p id="currentCoords">Waiting for GPS...</p>
+                        <p id="currentCoords" data-i18n="waiting_gps">Waiting for GPS...</p>
                         <p id="currentAccuracy"></p>
                         <p id="currentSpeed"></p>
                     </div>
                 </div>
                 
                 <div id="todayStops">
-                    <h3>⏱ Today's Stops</h3>
+                    <h3 data-i18n="today_stops">⏱ Today's Stops</h3>
                     <div id="stopsLog">
                         <p style="color:#8899aa;font-size:13px;">No stops yet</p>
                     </div>
@@ -73,10 +81,10 @@
     
     <div id="stopPopup" class="stop-popup" style="display:none;">
         <div class="stop-popup-content">
-            <h3>⏸ Why did you stop?</h3>
-            <p style="color:#8899aa;font-size:14px;margin-bottom:15px;">You've been at the same location for a while.</p>
-            <select id="stopReason" class="stop-reason-select">
-                <option value="Customer Visit">Customer Visit</option>
+            <h3 data-i18n="why_stop">⏸ Why did you stop?</h3>
+            <p style="color:var(--text-muted);font-size:14px;margin-bottom:15px;" data-i18n="same_location">You've been at the same location for a while.</p>
+            <select id="stopReason" class="stop-reason-select" onchange="toggleLeadNameField()">
+                <option value="Customer Visit" data-i18n="lead_name">Customer Visit</option>
                 <option value="Lunch Break">Lunch Break</option>
                 <option value="Tea Break">Tea Break</option>
                 <option value="Traffic">Traffic</option>
@@ -84,13 +92,18 @@
                 <option value="Rest">Rest</option>
                 <option value="Other">Other</option>
             </select>
+            <div id="leadNameField" style="display:none;margin-bottom:15px;">
+                <label style="display:block;margin-bottom:8px;color:var(--text-muted);font-size:14px;" data-i18n="lead_name">👤 Lead Name</label>
+                <input type="text" id="leadNameInput" data-i18n="inp" placeholder="Enter lead/customer name" class="stop-reason-select" style="margin:0;">
+            </div>
             <div style="display:flex;gap:10px;">
-                <button onclick="confirmStop()" class="btn btn-primary" style="flex:1;">Confirm</button>
-                <button onclick="dismissStop()" class="btn btn-secondary" style="flex:1;">Skip</button>
+                <button onclick="confirmStop()" class="btn btn-primary" style="flex:1;" data-i18n="confirm">Confirm</button>
+                <button onclick="dismissStop()" class="btn btn-secondary" style="flex:1;" data-i18n="skip">Skip</button>
             </div>
         </div>
     </div>
     
+    <script src="js/i18n.js"></script>
     <script src="js/marketing.js"></script>
 </body>
 </html>

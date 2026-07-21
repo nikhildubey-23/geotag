@@ -108,6 +108,11 @@ async function sendLocation(lat, lng, accuracy, speed) {
     }
 }
 
+function toggleLeadNameField() {
+    const reason = document.getElementById('stopReason').value;
+    document.getElementById('leadNameField').style.display = reason === 'Customer Visit' ? 'block' : 'none';
+}
+
 function showStopPopup(lat, lng) {
     if (document.getElementById('stopPopup').style.display === 'block') return;
     
@@ -144,10 +149,11 @@ function showStopPopup(lat, lng) {
 
 async function confirmStop() {
     const reason = document.getElementById('stopReason').value;
+    const leadName = document.getElementById('leadNameInput').value.trim();
     const lat = lastLat;
     const lng = lastLng;
     
-    const body = {lat, lng};
+    const body = {lat, lng, lead_name: reason === 'Customer Visit' ? leadName : null};
     if (window.stopPhotoData) {
         body.photo_base64 = window.stopPhotoData;
         body.photo_mime = window.stopPhotoMime;
@@ -159,6 +165,8 @@ async function confirmStop() {
     });
     currentStopId = data.id;
     document.getElementById('stopPopup').style.display = 'none';
+    document.getElementById('leadNameInput').value = '';
+    document.getElementById('leadNameField').style.display = 'none';
     const wrapper = document.getElementById('stopPhotoWrapper');
     if (wrapper) wrapper.remove();
     window.stopPhotoData = null;
@@ -168,6 +176,8 @@ async function confirmStop() {
 
 function dismissStop() {
     document.getElementById('stopPopup').style.display = 'none';
+    document.getElementById('leadNameInput').value = '';
+    document.getElementById('leadNameField').style.display = 'none';
     stillSince = null;
     const wrapper = document.getElementById('stopPhotoWrapper');
     if (wrapper) wrapper.remove();
@@ -176,9 +186,14 @@ function dismissStop() {
 }
 
 async function endStop(stopId) {
+    const leadName = document.getElementById('leadNameInput').value.trim();
+    const reason = document.getElementById('stopReason').value;
     await apiCall(`${API}/stops/end/${stopId}`, {
         method: 'PUT',
-        body: JSON.stringify({tag_reason: document.getElementById('stopReason').value || 'Auto-ended'})
+        body: JSON.stringify({
+            tag_reason: reason || 'Auto-ended',
+            lead_name: reason === 'Customer Visit' ? leadName : null
+        })
     });
     loadTodayStops();
 }
@@ -197,6 +212,7 @@ async function loadTodayStops() {
             <div class="stop-time">${new Date(s.started_at).toLocaleTimeString()} ${s.ended_at ? '- ' + new Date(s.ended_at).toLocaleTimeString() : ''}</div>
             <div style="font-size:12px;color:#8899aa;">${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}</div>
             ${s.duration_minutes ? '<span style="font-size:12px;">⏱ ' + Math.round(s.duration_minutes) + ' min</span>' : ''}
+            ${s.lead_name ? '<div style="font-size:13px;color:#ff9800;margin-top:2px;">👤 ' + s.lead_name + '</div>' : ''}
             <div class="stop-reason">${s.tag_reason || 'Not tagged'}</div>
         </div>
     `).join('');
@@ -317,9 +333,36 @@ function startTracking() {
     );
 }
 
+async function loadDailySummary() {
+    const data = await apiCall(`${API}/trips/daily-summary`);
+    const el = document.getElementById('dailySummary');
+    if (!el || !data) return;
+    el.innerHTML = `
+        <div class="stats-row">
+            <div class="stat-card"><span class="stat-num">${data.total_stops}</span><span class="stat-label">Stops</span></div>
+            <div class="stat-card"><span class="stat-num">${data.leads_visited}</span><span class="stat-label">Leads</span></div>
+            <div class="stat-card"><span class="stat-num">${data.total_km}</span><span class="stat-label">KM</span></div>
+            <div class="stat-card"><span class="stat-num">₹${data.fuel_cost}</span><span class="stat-label">Fuel</span></div>
+        </div>
+    `;
+}
+
+async function sosAlert() {
+    if (!lastLat || !lastLng) return alert('GPS not ready');
+    if (!confirm('Send SOS alert to admin?')) return;
+    await apiCall(`${API}/alerts/sos`, {
+        method: 'POST',
+        body: JSON.stringify({lat: lastLat, lng: lastLng, message: 'Need help!'})
+    });
+    alert('🆘 SOS sent to admin!');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     document.getElementById('userName').textContent = user.name || '';
+    
+    const savedTheme = localStorage.getItem('geotag_theme');
+    if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
     
     loadVehicleList();
     loadTodayStops();
@@ -330,6 +373,8 @@ document.addEventListener('DOMContentLoaded', () => {
     
     startTracking();
     loadGeofences();
+    loadDailySummary();
     
     setInterval(loadTodayStops, 30000);
+    setInterval(loadDailySummary, 60000);
 });

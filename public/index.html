@@ -9,52 +9,72 @@
     <link rel="stylesheet" href="css/style.css">
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
-        .tab-nav { display: flex; gap: 5px; margin-bottom: 15px; }
-        .tab-nav button { flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: #0f3460; color: #8899aa; font-size: 12px; }
+        .tab-nav { display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap; }
+        .tab-nav button { flex: 1; padding: 8px; border: none; border-radius: 6px; cursor: pointer; background: var(--bg-card); color: var(--text-muted); font-size: 12px; min-width: 70px; }
         .tab-nav button.active { background: #e94560; color: white; }
         .tab-content { display: none; }
         .tab-content.active { display: block; }
+        .sos-item { background: #ff4444 !important; border-color: #ff0000 !important; animation: pulse-sos 1.5s infinite; }
+        @keyframes pulse-sos { 0% { opacity: 0.7; } 50% { opacity: 1; } 100% { opacity: 0.7; } }
     </style>
 </head>
 <body>
     <div class="dashboard">
         <div class="navbar">
-            <h2>📍 GeoTag Admin</h2>
+            <h2 data-i18n="admin_dashboard">📍 GeoTag Admin</h2>
             <div class="nav-links">
-                <span id="adminName" style="color:#8899aa;font-size:13px;"></span>
-                <button onclick="logout()">Logout</button>
+                <select id="langSwitcher" style="padding:4px 8px;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:11px;">
+                    <option value="en">English</option>
+                    <option value="hi">हिन्दी</option>
+                </select>
+                <button id="themeToggle" onclick="toggleTheme()" style="padding:4px 8px;font-size:13px;background:var(--bg-card);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer;">🌓</button>
+                <span id="adminName" style="color:var(--text-muted);font-size:13px;"></span>
+                <button onclick="logout()" data-i18n="logout">Logout</button>
             </div>
         </div>
         <div class="main-content">
             <div class="map-container">
                 <div id="map"></div>
+                <div id="sosOverlay" style="display:none;position:absolute;top:10px;right:10px;z-index:1000;">
+                    <button onclick="showSosPanel()" style="background:#ff4444;color:white;border:none;border-radius:50%;width:50px;height:50px;font-size:24px;cursor:pointer;box-shadow:0 2px 10px rgba(255,0,0,0.5);animation:pulse-sos 1.5s infinite;">🆘</button>
+                </div>
             </div>
             <div class="sidebar">
                 <div class="tab-nav">
-                    <button class="active" data-tab="persons">📍 Persons</button>
-                    <button data-tab="geofences">🚧 Areas</button>
-                    <button data-tab="reports">📊 Reports</button>
-                    <button data-tab="users">👥 Users</button>
+                    <button class="active" data-tab="persons" data-i18n="persons">📍 Persons</button>
+                    <button data-tab="geofences" data-i18n="areas">🚧 Areas</button>
+                    <button data-tab="reports" data-i18n="reports">📊 Reports</button>
+                    <button data-tab="alerts">🚨 Alerts</button>
+                    <button data-tab="users" data-i18n="users">👥 Users</button>
                 </div>
                 
                 <div id="tab-persons" class="tab-content active">
-                    <h3>Marketing Team</h3>
+                    <div id="statsCards" class="stats-row"></div>
+                    <h3 data-i18n="marketing_team">Marketing Team</h3>
                     <div id="personList" class="person-list"></div>
                     <div id="personDetails" style="margin-top:15px;"></div>
                     <div id="stopsList" style="margin-top:15px;"></div>
                     <div id="replaySection" style="margin-top:15px;"></div>
-                    <button onclick="showOptimizedRoute(selectedUserId)" class="btn btn-secondary" style="margin-top:10px;">🔄 Optimize Route</button>
+                    <button onclick="showOptimizedRoute(selectedUserId)" class="btn btn-secondary" style="margin-top:10px;" data-i18n="route_optimize">🔄 Optimize Route</button>
                     <div id="optimizedRouteInfo" style="margin-top:15px;"></div>
+                    <div style="margin-top:15px;">
+                        <div class="form-card">
+                            <h4 data-i18n="lead_name">🔍 Lead Visit Search</h4>
+                            <input type="text" id="leadSearch" oninput="searchLead()" placeholder="Type lead name..." style="width:100%;padding:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;color:var(--text);">
+                            <div id="leadResults" style="margin-top:10px;"><p style="color:var(--text-muted);font-size:13px;">Type a lead name to search</p></div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div id="tab-geofences" class="tab-content">
-                    <h3>Geofences</h3>
+                    <h3 data-i18n="areas">Geofences</h3>
                     <div class="form-card">
-                        <h4>Create Geofence</h4>
+                        <h4 data-i18n="create_geofence">Create Geofence</h4>
                         <div class="form-group">
-                            <label>Name</label>
-                            <input type="text" id="gfName" placeholder="e.g. City Center">
+                            <label data-i18n="name">Name</label>
+                            <input type="text" id="gfName" data-i18n="inp" placeholder="e.g. City Center">
                         </div>
                         <div class="form-group">
                             <label>Center Latitude</label>
@@ -69,60 +89,101 @@
                             <input type="number" id="gfRadius" placeholder="1000">
                         </div>
                         <div class="form-group">
-                            <label>Assign To</label>
+                            <label data-i18n="person">Assign To</label>
                             <select id="gfAssign"></select>
                         </div>
-                        <button onclick="createGeofence()" class="btn btn-primary">Create</button>
+                        <button onclick="createGeofence()" class="btn btn-primary" data-i18n="create_geofence">Create</button>
                     </div>
                     <div id="geofenceList"></div>
                 </div>
                 
                 <div id="tab-reports" class="tab-content">
-                    <h3>Trip Report</h3>
+                    <h3 data-i18n="trip_report">Trip Report</h3>
                     <div class="form-card">
                         <div class="form-group">
-                            <label>Person</label>
+                            <label data-i18n="person">Person</label>
                             <select id="reportPerson"></select>
                         </div>
                         <div class="form-group">
-                            <label>From Date</label>
+                            <label data-i18n="from_date">From Date</label>
                             <input type="date" id="reportFrom">
                         </div>
                         <div class="form-group">
-                            <label>To Date</label>
+                            <label data-i18n="to_date">To Date</label>
                             <input type="date" id="reportTo">
                         </div>
                         <div class="form-group">
-                            <label>Petrol Price (₹/liter)</label>
+                            <label data-i18n="petrol_price">Petrol Price (₹/liter)</label>
                             <input type="number" id="petrolPrice" value="100">
                         </div>
-                        <button onclick="calculateTrip()" class="btn btn-primary">Calculate</button>
+                        <button onclick="calculateTrip()" class="btn btn-primary" data-i18n="calculate">Calculate</button>
                     </div>
                     <div id="tripResult"></div>
                     <div id="tripHistory" style="margin-top:15px;"></div>
-                    <button onclick="downloadPdfReport()" class="btn btn-secondary" style="margin-top:10px;">📄 Download PDF Report</button>
+                    <div style="display:flex;gap:10px;margin-top:10px;">
+                        <button onclick="downloadPdfReport()" class="btn btn-secondary" style="flex:1;" data-i18n="download_pdf">📄 Download PDF</button>
+                        <button onclick="downloadExcelReport()" class="btn btn-secondary" style="flex:1;" data-i18n="download_excel">📊 Download Excel</button>
+                    </div>
+                    <div style="margin-top:15px;">
+                        <div class="form-card">
+                            <h4 data-i18n="export_title">📊 Stops Export</h4>
+                            <div class="form-group">
+                                <label data-i18n="person">Person</label>
+                                <select id="exportPerson"></select>
+                            </div>
+                            <div class="form-group">
+                                <label data-i18n="from_date">From Date</label>
+                                <input type="date" id="exportFrom">
+                            </div>
+                            <div class="form-group">
+                                <label data-i18n="to_date">To Date</label>
+                                <input type="date" id="exportTo">
+                            </div>
+                            <button onclick="exportStopsExcel()" class="btn btn-primary" data-i18n="download_excel">📊 Export Stops to Excel</button>
+                        </div>
+                    </div>
                 </div>
+
+                <div id="tab-alerts" class="tab-content">
+                    <h3>🚨 SOS Alerts</h3>
+                    <div id="sosList" class="person-list"></div>
+                </div>
+
                 <div id="tab-users" class="tab-content">
-                    <h3>Create Marketing User</h3>
+                    <h3 data-i18n="create_user">Create Marketing User</h3>
                     <div class="form-card">
                         <div class="form-group">
-                            <label>Name</label>
-                            <input type="text" id="newUserName" placeholder="e.g. Rahul Sharma">
+                            <label data-i18n="name">Name</label>
+                            <input type="text" id="newUserName" data-i18n="inp" placeholder="e.g. Rahul Sharma">
                         </div>
                         <div class="form-group">
-                            <label>Email</label>
-                            <input type="email" id="newUserEmail" placeholder="e.g. rahul@example.com">
+                            <label data-i18n="email">Email</label>
+                            <input type="email" id="newUserEmail" data-i18n="inp" placeholder="e.g. rahul@example.com">
                         </div>
                         <div class="form-group">
-                            <label>Password</label>
-                            <input type="password" id="newUserPassword" placeholder="Temporary password">
+                            <label data-i18n="password">Password</label>
+                            <input type="password" id="newUserPassword" data-i18n="inp" placeholder="Temporary password">
                         </div>
-                        <button onclick="createMarketingUser()" class="btn btn-primary">Create User</button>
+                        <button onclick="createMarketingUser()" class="btn btn-primary" data-i18n="create_user">Create User</button>
+                    </div>
+                    
+                    <h3>📥 Bulk Import Users</h3>
+                    <div class="form-card">
+                        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Upload CSV with columns: <b>name, email, password</b> (password optional)</p>
+                        <input type="file" id="csvFile" accept=".csv" style="width:100%;padding:10px;background:var(--bg-card);border:1px solid var(--border);border-radius:6px;color:var(--text);margin-bottom:10px;">
+                        <button onclick="bulkImportUsers()" class="btn btn-primary">📥 Import CSV</button>
+                    </div>
+
+                    <h3>💾 Backup & Export</h3>
+                    <div class="form-card">
+                        <p style="font-size:12px;color:var(--text-muted);margin-bottom:10px;">Download all data as JSON (users, stops, locations, attendance, vehicles, geofences)</p>
+                        <button onclick="downloadBackup()" class="btn btn-secondary">💾 Download Backup (JSON)</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
+    <script src="js/i18n.js"></script>
     <script src="js/admin.js"></script>
 </body>
 </html>

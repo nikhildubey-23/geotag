@@ -1,9 +1,39 @@
 from flask import Blueprint, request, jsonify
 from flask_jwt_extended import jwt_required, get_jwt_identity
+from datetime import datetime, timezone
 from backend.extensions import db
 from backend.models import User
 
 alerts_bp = Blueprint('alerts', __name__)
+
+sos_alerts = []
+
+@alerts_bp.route('/sos', methods=['POST'])
+@jwt_required()
+def send_sos():
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    data = request.get_json() or {}
+    sos_alerts.append({
+        'user_id': user_id,
+        'user_name': user.name if user else 'Unknown',
+        'lat': data.get('lat'),
+        'lng': data.get('lng'),
+        'message': data.get('message', 'Need help!'),
+        'timestamp': datetime.now(timezone.utc).isoformat()
+    })
+    if len(sos_alerts) > 100:
+        sos_alerts[:] = sos_alerts[-50:]
+    return jsonify({'message': 'SOS sent to admin'})
+
+@alerts_bp.route('/sos/list', methods=['GET'])
+@jwt_required()
+def get_sos():
+    user_id = get_jwt_identity()
+    user = User.query.get(user_id)
+    if not user or user.role != 'admin':
+        return jsonify({'error': 'Admin access required'}), 403
+    return jsonify(sos_alerts[-20:])
 
 @alerts_bp.route('/telegram/setup', methods=['POST'])
 @jwt_required()
